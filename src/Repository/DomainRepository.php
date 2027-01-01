@@ -52,7 +52,7 @@ final class DomainRepository implements DomainRepositoryInterface
         ], 'json');
 
         if (null === $response) {
-            return [];
+            throw new \Fyennyi\MofhApi\Exception\MofhException("MOFH returned an error for getuserdomains.php");
         }
         if (! is_array($response)) {
             throw new \Fyennyi\MofhApi\Exception\MofhException("Expected JSON array response from getuserdomains.php");

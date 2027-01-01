@@ -45,15 +45,14 @@ class DomainRepositoryTest extends TestCase
         $this->assertTrue($repo->checkAvailability('example.com'));
     }
 
-    public function testGetUserDomainsReturnsArray() : void
+    public function testGetUserDomainsReturnsDocumentedJsonArray() : void
     {
         $transport = $this->createMock(TransportInterface::class);
-        $xml = simplexml_load_string('<root><result><item>d1.com</item><item>d2.com</item></result></root>');
 
         $transport->expects($this->once())
             ->method('request')
-            ->with('POST', 'getuserdomains.php', ['api_user' => 'user', 'api_key' => 'key', 'username' => 'u1'], 'xml')
-            ->willReturn($xml);
+            ->with('POST', 'getuserdomains.php', ['api_user' => 'user', 'api_key' => 'key', 'username' => 'u1'], 'json')
+            ->willReturn([['ACTIVE', 'd1.com'], ['ACTIVE', 'd2.com']]);
 
         $repo = new DomainRepository($transport, 'user', 'key');
         $domains = $repo->getUserDomains('u1');
@@ -64,7 +63,7 @@ class DomainRepositoryTest extends TestCase
         $this->assertSame('d2.com', $domains[1]->domain);
     }
 
-    public function testGetUserDomainsThrowsExceptionOnNonXml() : void
+    public function testGetUserDomainsThrowsExceptionOnNonArrayResponse() : void
     {
         $transport = $this->createMock(TransportInterface::class);
         $transport->expects($this->once())->method('request')->willReturn('invalid');
@@ -77,8 +76,7 @@ class DomainRepositoryTest extends TestCase
     public function testGetUserDomainsReturnsEmptyIfNoItems() : void
     {
         $transport = $this->createMock(TransportInterface::class);
-        $xml = simplexml_load_string('<root><result></result></root>');
-        $transport->expects($this->once())->method('request')->willReturn($xml);
+        $transport->expects($this->once())->method('request')->willReturn([]);
 
         $repo = new DomainRepository($transport, 'user', 'key');
         $domains = $repo->getUserDomains('u1');

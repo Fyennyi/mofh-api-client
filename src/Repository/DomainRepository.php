@@ -45,38 +45,30 @@ final class DomainRepository implements DomainRepositoryInterface
      */
     public function getUserDomains(string $username) : array
     {
-        // MOFH's getuserdomains.php is most reliable via XML
-        $xml = $this->transport->request('POST', 'getuserdomains.php', [
+        $response = $this->transport->request('POST', 'getuserdomains.php', [
             'api_user' => $this->apiUser,
             'api_key'  => $this->apiKey,
             'username' => $username
-        ], 'xml');
+        ], 'json');
 
-        if (! $xml instanceof \SimpleXMLElement) {
-            throw new \Fyennyi\MofhApi\Exception\MofhException("Expected XML response from getuserdomains.php");
+        if (null === $response) {
+            return [];
+        }
+        if (! is_array($response)) {
+            throw new \Fyennyi\MofhApi\Exception\MofhException("Expected JSON array response from getuserdomains.php");
         }
 
         $domains = [];
-
-        /**
-         * MOFH XML structure for domains usually looks like:
-         * <getuserdomains>
-         * <result>
-         * <item>domain1.com</item>
-         * <item>domain2.com</item>
-         * </result>
-         * </getuserdomains>
-         */
-        /** @var \SimpleXMLElement $result */
-        $result = $xml->result;
-
-        if (isset($result->item)) {
-            foreach ($result->item as $item) {
-                $domains[] = new UserDomain(
-                    domain: (string)$item,
-                    username: $username
-                );
+        foreach ($response as $item) {
+            $domain = is_array($item) ? ($item[1] ?? null) : null;
+            if (! is_string($domain)) {
+                throw new \Fyennyi\MofhApi\Exception\MofhException("Invalid domain record from getuserdomains.php");
             }
+
+            $domains[] = new UserDomain(
+                domain: $domain,
+                username: $username
+            );
         }
 
         return $domains;

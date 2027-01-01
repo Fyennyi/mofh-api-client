@@ -73,6 +73,28 @@ class DomainRepositoryTest extends TestCase
         $repo->getUserDomains('u1');
     }
 
+    public function testGetUserDomainsThrowsExceptionOnNullResponse() : void
+    {
+        $transport = $this->createMock(TransportInterface::class);
+        $transport->expects($this->once())->method('request')->willReturn(null);
+
+        $repo = new DomainRepository($transport, 'user', 'key');
+        $this->expectException(\Fyennyi\MofhApi\Exception\MofhException::class);
+        $this->expectExceptionMessage('MOFH returned an error for getuserdomains.php');
+        $repo->getUserDomains('u1');
+    }
+
+    public function testGetUserDomainsThrowsExceptionOnInvalidDomainRecord() : void
+    {
+        $transport = $this->createMock(TransportInterface::class);
+        $transport->expects($this->once())->method('request')->willReturn([['ACTIVE']]);
+
+        $repo = new DomainRepository($transport, 'user', 'key');
+        $this->expectException(\Fyennyi\MofhApi\Exception\MofhException::class);
+        $this->expectExceptionMessage('Invalid domain record from getuserdomains.php');
+        $repo->getUserDomains('u1');
+    }
+
     public function testGetUserDomainsReturnsEmptyIfNoItems() : void
     {
         $transport = $this->createMock(TransportInterface::class);
